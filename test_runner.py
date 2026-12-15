@@ -33,7 +33,10 @@ ms_comp_waive  = []
 ms_sim_passed  = UVM_SIM_PASSED
 ms_sim_warn    = UVM_SIM_WARN  + [r"^# \*\* Warning:"]
 ms_sim_fail    = UVM_SIM_FAIL  + [r"^# \*\* Error:"]
-ms_sim_waive   = [r"Warning: \(vopt-10587\)", r"Warning: \(vopt-13408\) Code coverage", r"Warning: \(vopt-10908\) Some"]
+ms_sim_waive   = [r"Warning: \(vopt-10587\)", r"Warning: \(vopt-13408\) Code coverage", r"Warning: \(vopt-10908\) Some",
+                  # --codecov names every unit of the design blocks; a unit
+                  # that the design does not use has nothing to cover
+                  r"Warning: \(vopt-2108\) Cannot find module .* specified in \+cover option"]
 
 # vopt.log has vlog's line shapes; it waives the vopt notes that a run
 # which optimizes inside vsim waives

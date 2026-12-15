@@ -52,8 +52,9 @@ fails the build, as a `comp.log` warning does. Without `--pedant` the build reco
 the marker, and every run of the snapshot passes with warnings (exit 2). A regression
 builds without `--pedant`, so each test of that design is PASSED_WARN, which
 `regr_runner --pedant` fails. The vopt notes that a run waives are waived here too:
-vopt-10587 and vopt-10908 (`+acc`), and vopt-13408 (no coverage of UVM and other known
-IPs). A marker from an older runner holds the name alone, so its runs count no vopt
+vopt-10587 and vopt-10908 (`+acc`), vopt-13408 (no coverage of UVM and other known
+IPs), and vopt-2108 for a `+cover` unit that the design does not use (see 'Code coverage'
+below). A marker from an older runner holds the name alone, so its runs count no vopt
 warning.
 
 ### Code coverage (Questa)
@@ -72,6 +73,9 @@ Only the **design's RTL** is instrumented: the units whose source file belongs t
 (the library's `vdir -l` says which unit came from which file). A plain `-cover` would
 instrument the bench and the VIPs too, and the report drowns in VIP toggles nobody will
 close. A block tree without a `design` block, such as a VIP's own bench, covers everything.
+A unit of a design block that the elaborated design does not use makes vopt warn "Cannot
+find module ... specified in +cover option" (vopt-2108). It has nothing to cover, so the
+runner waives that warning (logion_tb issue 42).
 
 | run | what you get |
 |---|---|
