@@ -69,13 +69,20 @@ license. (The HTML report also warns that test-plan data needs a `qvman` license
 there is none to include, so ignore it.)
 
 Only the **design's RTL** is instrumented: the units whose source file belongs to a
-`design` block in the dependency tree, selected by name with `vopt +cover=bcefsx+<unit>`
+`design` block in the dependency tree, selected by name with `vopt +cover=bcefst+<unit>`
 (the library's `vdir -l` says which unit came from which file). A plain `-cover` would
 instrument the bench and the VIPs too, and the report drowns in VIP toggles nobody will
 close. A block tree without a `design` block, such as a VIP's own bench, covers everything.
 A unit of a design block that the elaborated design does not use makes vopt warn "Cannot
 find module ... specified in +cover option" (vopt-2108). It has nothing to cover, so the
 runner waives that warning (logion_tb issue 42).
+
+Two settings decide which signals the toggle coverage lists. The type is `t` and not the
+extended type `x`: `x` leaves out every signal that a generate block declares. The option
+`-togglewidthlimit 0` adds the vectors wider than 128 bits, which Questa leaves out by
+default. An unpacked array, such as the storage of a FIFO, is not listed. A signal of a
+generate block has its block in its name, `g[0]/sig`, in the report and in
+`coverage exclude -togglenode`.
 
 | run | what you get |
 |---|---|

@@ -191,11 +191,21 @@ def _clear_snapshot(simdir, lib):
 
 
 # Code coverage types: branch, condition, expression, FSM, statement and
-# extended toggle. Collected by the Starter Edition too (checked on Questa
+# toggle. Collected by the Starter Edition too (checked on Questa
 # FSE 2025.2: every type below, assertions, `coverage save`, `vcover merge`
 # and `vcover report` all work; only covergroups and randomize() are refused,
 # by the missing `svverification` license feature).
-COVER_TYPES = "bcefsx"
+#
+# The toggle type is `t`, not the extended type `x`. `x` adds the transitions
+# to and from Z, which matter for a tri-state net only, and it leaves out
+# every signal that a generate block declares. `t` lists them, as
+# `g[0]/sig` (checked on FSE 2025.2).
+COVER_TYPES = "bcefst"
+
+# Questa leaves a vector wider than 128 bits out of the toggle coverage,
+# without a message. 0 is no limit. An unpacked array (the storage of a FIFO)
+# stays out: another variable, ToggleFixedSizeArray, controls it.
+TOGGLE_WIDTH = "-togglewidthlimit 0"
 
 
 def _design_units(simdir, lib, design_files):
@@ -240,8 +250,8 @@ def _coverage_opts(simdir, lib, design_files):
         print_message("warning", "no compiled unit matched a design file, "
                                  "so the whole bench is covered")
     if not units:
-        return f"-cover {COVER_TYPES}"
-    return " ".join(f"+cover={COVER_TYPES}+{u}" for u in units)
+        return f"-cover {COVER_TYPES} {TOGGLE_WIDTH}"
+    return " ".join([f"+cover={COVER_TYPES}+{u}" for u in units] + [TOGGLE_WIDTH])
 
 
 def _print_coverage(simdir):
