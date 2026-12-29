@@ -77,12 +77,15 @@ A unit of a design block that the elaborated design does not use makes vopt warn
 find module ... specified in +cover option" (vopt-2108). It has nothing to cover, so the
 runner waives that warning (logion_tb issue 42).
 
-Two settings decide which signals the toggle coverage lists. The type is `t` and not the
+Three settings decide which signals the toggle coverage lists. The type is `t` and not the
 extended type `x`: `x` leaves out every signal that a generate block declares. The option
 `-togglewidthlimit 0` adds the vectors wider than 128 bits, which Questa leaves out by
-default. An unpacked array, such as the storage of a FIFO, is not listed. A signal of a
+default. An unpacked array, such as the storage of a FIFO, needs a variable of
+`modelsim.ini`, since no option lists it. So each run with `--codecov` writes
+`coverage.ini` in its directory: the `modelsim.ini` in use with `ToggleFixedSizeArray` 1
+and `ToggleMaxFixedSizeArray` 1048576. The run gives it to `vsim` alone. A signal of a
 generate block has its block in its name, `g[0]/sig`, in the report and in
-`coverage exclude -togglenode`.
+`coverage exclude -togglenode`. An element of an array has its index in its name, `mem[3]`.
 
 | run | what you get |
 |---|---|

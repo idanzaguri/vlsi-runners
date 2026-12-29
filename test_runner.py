@@ -203,9 +203,42 @@ def _clear_snapshot(simdir, lib):
 COVER_TYPES = "bcefst"
 
 # Questa leaves a vector wider than 128 bits out of the toggle coverage,
-# without a message. 0 is no limit. An unpacked array (the storage of a FIFO)
-# stays out: another variable, ToggleFixedSizeArray, controls it.
+# without a message. 0 is no limit.
 TOGGLE_WIDTH = "-togglewidthlimit 0"
+
+# It leaves out every unpacked array too (the storage of a FIFO, a table of
+# slots). No command line option lists them: vsim reads two variables of
+# modelsim.ini when it loads the design. The second one is the most elements
+# an array may have to count, 1024 by default.
+TOGGLE_ARRAYS = {"ToggleFixedSizeArray": "1", "ToggleMaxFixedSizeArray": "1048576"}
+COVER_INI = "coverage.ini"
+
+
+def _coverage_ini(simdir):
+    """Write ``simdir``/coverage.ini, the modelsim.ini in use with the
+    unpacked arrays in the toggle coverage, and return the vsim option that
+    names it. '' with a warning where no modelsim.ini is found: the run then
+    lists no unpacked array.
+
+    The file in use is $MODELSIM, else the one of the Questa install. Only
+    its active lines are copied: 100 KB of it are comments."""
+    vsim = shutil.which("vsim")
+    inis = [os.environ.get("MODELSIM")] + ([os.path.join(os.path.dirname(vsim), "..", "modelsim.ini")] if vsim else [])
+    ini = next((x for x in inis if x and os.path.isfile(x)), None)
+    if ini is None:
+        print_message("warning", "no modelsim.ini found, so the toggle coverage lists no unpacked array")
+        return ""
+    with open(ini, errors="replace") as f:
+        lines = [x.rstrip() for x in f if x.strip() and not x.lstrip().startswith(";")]
+    lines = [x for x in lines if x.split("=")[0].strip() not in TOGGLE_ARRAYS]
+    at = next((i + 1 for i, x in enumerate(lines) if x.strip().lower() == "[vsim]"), None)
+    if at is None:
+        lines.append("[vsim]")
+        at = len(lines)
+    lines[at:at] = [f"{k} = {v}" for k, v in TOGGLE_ARRAYS.items()]
+    with open(os.path.join(simdir, COVER_INI), "w") as f:
+        f.write("\n".join(lines) + "\n")
+    return f"-ini {COVER_INI}"
 
 
 def _design_units(simdir, lib, design_files):
@@ -361,6 +394,7 @@ def run_modelsim(args, simdir, sim_args, design_files=frozenset()):
 
     if do_sim:
         if args.codecov:
+            vsim_cmd += " " + _coverage_ini(simdir)
             # like the log below: a database left by an earlier run must
             # not answer for this one
             for stale in ("coverage.txt", "coverage.ucdb"):
